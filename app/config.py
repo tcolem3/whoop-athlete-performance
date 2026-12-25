@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     mongodb_uri: str = ""
     mongodb_database: str = "athlete_performance"
 
+    token_encryption_key: str = ""
+
     whoop_client_id: str = ""
     whoop_client_secret: str = ""
     whoop_redirect_uri: str = (
