@@ -10,7 +10,8 @@ class Settings(BaseSettings):
     app_port: int = 8000
 
     mongodb_uri: str = ""
-    mongodb_database: str = "athlete_performance"
+    mongodb_mcp_uri: str = ""
+    mongodb_database: str = "athlete-performance"
 
     token_encryption_key: str = ""
 
