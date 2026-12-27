@@ -1,0 +1,22 @@
+# API and application server
+fastapi==0.168.4
+uvicorn==0.58.0
+python-multipart==0.0.37
+
+# Configuration and data validation
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+
+# Database connectivity
+pymongo==4.20.3
+dnspython==2.9.2
+
+# HTTP, security and authentication
+httpx==0.29.0
+cryptography==51.0.1
+PyJWT==2.15.1
+certifi==2026.11.20
+
+# MCP integration
+mcp==2.4.1
