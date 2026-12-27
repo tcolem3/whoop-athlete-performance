@@ -44,16 +44,49 @@ class WhoopWriteRepository:
         record_type: RecordType,
         payload: dict,
     ) -> UpdateResult:
-        """Insert or update an individual WHOOP record."""
+        """Insert or update a record without overwriting newer data."""
 
         collection_name = validate_collection(record_type)
         document = normalize_record(record_type, payload)
 
-        record_id = document.pop("_id")
+        record_id = document["_id"]
+        incoming_updated_at = document["updated_at"]
+
+        pipeline = [
+            {
+                "$replaceWith": {
+                    "$cond": [
+                        {
+                            "$or": [
+                                {
+                                    "$eq": [
+                                        {"$type": "$updated_at"},
+                                        "missing",
+                                    ]
+                                },
+                                {
+                                    "$lte": [
+                                        "$updated_at",
+                                        {"$literal": incoming_updated_at},
+                                    ]
+                                },
+                            ]
+                        },
+                        {
+                            "$mergeObjects": [
+                                "$$ROOT",
+                                {"$literal": document},
+                            ]
+                        },
+                        "$$ROOT",
+                    ]
+                }
+            }
+        ]
 
         return self.database[collection_name].update_one(
             {"_id": record_id},
-            {"$set": document},
+            pipeline,
             upsert=True,
         )
 

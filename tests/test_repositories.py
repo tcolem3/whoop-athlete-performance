@@ -102,8 +102,24 @@ def test_upsert_record(database, collection):
 
     assert args[0] == {"_id": "12345:100"}
     assert kwargs["upsert"] is True
-    assert args[1]["$set"]["whoop_id"] == 100
-    assert "_id" not in args[1]["$set"]
+
+    pipeline = args[1]
+
+    condition, replacement, fallback = (
+        pipeline[0]["$replaceWith"]["$cond"]
+    )
+
+    incoming = replacement["$mergeObjects"][1]["$literal"]
+
+    assert incoming["_id"] == "12345:100"
+    assert incoming["whoop_id"] == 100
+    assert fallback == "$$ROOT"
+
+    assert condition["$or"][1]["$lte"] == [
+        "$updated_at",
+        {"$literal": incoming["updated_at"]},
+    ]
+
     assert result.upserted_id == "12345:100"
 
 

@@ -1,3 +1,4 @@
+from app.database.sync_lock import SyncLease
 from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
 from uuid import uuid4
@@ -201,3 +202,92 @@ def test_partial_failure_and_retry(service, database):
 
     assert state["status"] == "success"
     assert state["last_error"] is None
+
+def test_stale_record_cannot_overwrite_newer_record(
+    service, database
+):
+    newer = make_recovery(score=90)
+
+    newer["updated_at"] = (
+        START + timedelta(hours=3)
+    ).isoformat()
+
+    older = make_recovery(score=60)
+
+    service.endpoints.iter_recovery.return_value = iter([
+        newer,
+    ])
+
+    service.sync_window(
+        "recovery",
+        START,
+        END,
+        "incremental",
+    )
+
+    service.endpoints.iter_recovery.return_value = iter([
+        older,
+    ])
+
+    result = service.sync_window(
+        "recovery",
+        START,
+        END,
+        "incremental",
+    )
+
+    collection = database["recovery"]
+    stored = collection.find_one({"_id": "12345:100"})
+
+    assert collection.count_documents({}) == 1
+    assert stored["score"]["recovery_score"] == 90
+
+    assert result["inserted"] == 0
+    assert result["matched"] == 1
+    assert result["modified"] == 0
+
+
+def test_distributed_lock_contention(database):
+    first = SyncLease(database)
+    second = SyncLease(database)
+
+    assert first.acquire() is True
+    assert second.acquire() is False
+
+    assert first.release() is True
+    assert second.acquire() is True
+
+    assert second.release() is True
+
+
+def test_expired_lock_ownership(database):
+    first = SyncLease(database)
+    second = SyncLease(database)
+
+    assert first.acquire() is True
+
+    # Simulate an expired lease.
+    database["sync_locks"].update_one(
+        {"_id": "whoop_sync"},
+        {
+            "$set": {
+                "expires_at": datetime(
+                    2000, 1, 1,
+                    tzinfo=timezone.utc,
+                )
+            }
+        },
+    )
+
+    assert second.acquire() is True
+
+    # The earlier owner cannot delete the newer owner's lease.
+    assert first.release() is False
+
+    stored = database["sync_locks"].find_one({
+        "_id": "whoop_sync",
+    })
+
+    assert stored["owner"] == second.owner
+
+    assert second.release() is True

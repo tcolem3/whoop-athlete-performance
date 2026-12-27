@@ -15,6 +15,7 @@ from app.sync.incremental import (
 from app.sync.sync_service import SyncService
 from app.sync.whoop_client import WhoopClient
 from app.sync.whoop_endpoints import WhoopEndpoints
+from app.database.sync_lock import SyncLease
 
 
 def parse_timestamp(value: str) -> datetime:
@@ -142,7 +143,7 @@ def make_parser() -> argparse.ArgumentParser:
 def run_job(args: argparse.Namespace) -> dict:
     """Construct the application services and execute a job."""
 
-    with WhoopClient() as client:
+    with SyncLease(), WhoopClient() as client:
         endpoints = WhoopEndpoints(client)
 
         service = SyncService(

@@ -115,6 +115,7 @@ def test_job_dispatch(
 
     monkeypatch.setattr(runner, "WhoopClient", client)
     monkeypatch.setattr(runner, "WhoopEndpoints", Mock())
+    monkeypatch.setattr(runner, "SyncLease", MagicMock())
 
     monkeypatch.setattr(
         runner, "WhoopWriteRepository", Mock()
@@ -199,3 +200,27 @@ def test_unexpected_exception_is_sanitized(
         "ok": False,
         "error": "RuntimeError",
     }
+
+def test_lock_contention_prevents_api_client(monkeypatch):
+    from app.database.sync_lock import SyncAlreadyRunning
+
+    lock = MagicMock()
+
+    lock.return_value.__enter__.side_effect = (
+        SyncAlreadyRunning("Synthetic contention")
+    )
+
+    client = Mock()
+
+    monkeypatch.setattr(runner, "SyncLease", lock)
+    monkeypatch.setattr(runner, "WhoopClient", client)
+
+    args = runner.make_parser().parse_args([
+        "--execute",
+        "incremental",
+    ])
+
+    with pytest.raises(SyncAlreadyRunning):
+        runner.run_job(args)
+
+    client.assert_not_called()
