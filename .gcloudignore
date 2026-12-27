@@ -1,0 +1,20 @@
+# Exclude everything by default
+**
+
+# Include only required application files
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!app/
+!app/**
+
+# Exclude sensitive and generated files
+**/.env
+**/.env.*
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.log
