@@ -1,0 +1,38 @@
+steps:
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - '${_IMAGE}'
+      - .
+
+  - id: validate-dependencies
+    name: gcr.io/cloud-builders/docker
+    args:
+      - run
+      - --rm
+      - --network=none
+      - --entrypoint
+      - python
+      - '${_IMAGE}'
+      - -m
+      - pip
+      - check
+
+  - id: validate-sync-runner
+    name: gcr.io/cloud-builders/docker
+    args:
+      - run
+      - --rm
+      - --network=none
+      - '${_IMAGE}'
+      - --help
+
+images:
+  - '${_IMAGE}'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 900s

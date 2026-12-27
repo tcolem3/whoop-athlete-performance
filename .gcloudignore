@@ -5,6 +5,7 @@
 !Dockerfile
 !.dockerignore
 !requirements.txt
+!cloudbuild.yaml
 !app/
 !app/**
 
